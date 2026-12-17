@@ -1,0 +1,87 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StoreMind AI – ذكاء متجرك</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0d1526;color:#eef}header{padding:16px 20px;background:linear-gradient(90deg,#0e7490,#2563eb);display:flex;justify-content:space-between;align-items:center}
+main{max-width:1100px;margin:auto;padding:16px}.card{background:#16203a;border:1px solid #2a3a63;border-radius:14px;padding:16px;margin:12px 0}
+input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid #35508c;background:#0f1930;color:#eef;padding:10px}button{background:#0284c7;border:0;cursor:pointer}button.ghost{background:#22335c}button.danger{background:#7f1d2d}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#1d2c52;border-radius:12px;padding:14px;text-align:center}.kpi b{font-size:26px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #2a3a63;padding:6px;text-align:right}.muted{color:#aab}.chip{background:#22335c;border-radius:999px;padding:6px 12px;cursor:pointer;border:0}
+canvas{width:100%;height:240px;background:#0f1930;border-radius:12px}pre{white-space:pre-wrap;background:#0f1930;padding:10px;border-radius:10px}.warn{color:#fbbf24}
+</style></head><body>
+<header><div><b style="font-size:22px">StoreMind AI</b> <span>تحليلات متجرك من طلباتك الحقيقية</span></div><span id="who"></span></header>
+<main>
+<section class="card" id="auth"><h2>تسجيل / دخول</h2><div class="row"><input id="name" placeholder="الاسم"><input id="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="كلمة المرور"><input id="storename" placeholder="اسم متجرك (عند التسجيل)"></div>
+<p class="row"><button onclick="auth('register')">حساب جديد (أول حساب = Super Admin)</button><button class="ghost" onclick="auth('login')">دخول</button></p><p class="muted" id="authmsg"></p></section>
+<section class="card"><h2>متجري</h2><div class="row"><select id="store" onchange="refresh()"></select>
+<input id="newstore" placeholder="اسم متجر جديد"><button onclick="addStore()">إضافة متجر</button>
+<button class="ghost" onclick="sampleStore()">🧪 متجر تجريبي موسوم</button><button class="danger" onclick="delStore()">حذف المتجر الحالي</button></div>
+<p class="muted" id="storemeta"></p></section>
+<section class="card"><h2>📊 التحليلات (محسوبة على السيرفر من طلباتك)</h2><div class="kpis" id="kpis"></div>
+<canvas id="chart" width="1000" height="240"></canvas><div id="top"></div><div id="low"></div></section>
+<section class="card"><h2>المنتجات والمخزون</h2><div class="row"><input id="pname" placeholder="اسم المنتج"><input id="pprice" type="number" placeholder="السعر"><input id="pstock" type="number" placeholder="المخزون"><button onclick="addProduct()">إضافة منتج</button></div>
+<div id="products"></div></section>
+<section class="card"><h2>الطلبات</h2><div class="row"><select id="oproduct"></select><input id="oqty" type="number" value="1" placeholder="الكمية"><input id="odate" type="date"><button onclick="addOrder()">تسجيل طلب يدويًا</button></div>
+<textarea id="csv" rows="4" style="width:100%;margin-top:8px" placeholder="أو الصق CSV للاستيراد — الأعمدة: date,product,quantity,price"></textarea>
+<p class="row"><button class="ghost" onclick="importCSV()">استيراد CSV</button><input type="file" id="csvfile" accept=".csv,.txt"></p>
+<div id="orders"></div></section>
+<section class="card"><h2>💡 رؤى تسويقية (قواعد من بياناتك) + 🔮 توقع الطلب (تقدير)</h2>
+<p class="row"><button onclick="loadInsights()">عرض الرؤى</button><button class="ghost" onclick="loadForecast()">عرض التوقع</button></p><div id="insights"></div></section>
+<section class="card"><h2>🤖 مساعد المنتجات — اسأل بالعربي</h2>
+<div class="row"><input id="q" placeholder="مثال: ما أعلى منتج مبيعًا؟"><button onclick="ask()">اسأل</button></div>
+<p><button class="chip" onclick="setQ('ما أعلى منتج مبيعًا؟')">أعلى منتج</button> <button class="chip" onclick="setQ('إجمالي المبيعات؟')">الإجمالي</button>
+<button class="chip" onclick="setQ('عدد الطلبات؟')">عدد الطلبات</button> <button class="chip" onclick="setQ('ما المنتجات ذات المخزون المنخفض؟')">مخزون منخفض</button>
+<button class="chip" onclick="setQ('ما توقع الأسبوع الجاي؟')">التوقع</button> <button class="chip" onclick="setQ('ما نسبة رضا العملاء؟')">رضا العملاء؟</button></p>
+<pre id="answer">أجيب من منتجات وطلبات متجرك فقط، وأقول صراحة لو البيانات مش موجودة.</pre></section>
+<section class="card"><h2>🔌 ربط المنصات والإعدادات</h2>
+<div class="row"><input id="conn" placeholder="المنصة (Salla / Zid / Shopify)"><input id="connurl" placeholder="رابط المتجر"><input id="connkey" type="password" placeholder="مفتاح API"></div>
+<p class="row"><button onclick="saveConn()">حفظ الإعدادات</button></p>
+<p class="muted">تُحفظ الإعدادات مقنّعة فقط (آخر ٤ أرقام)، و<b>لا تتم أي مزامنة</b> حتى توصيل حساب حقيقي بمفاتيح صالحة من مزوّد الخدمة.</p>
+<div id="connout"></div>
+<div class="row"><input id="threshold" type="number" placeholder="حد المخزون المنخفض"><button class="ghost" onclick="saveThreshold()">حفظ الحد</button></div>
+<p class="muted">الدفع في وضع تجريبي (test mode) فقط — لا بطاقات حقيقية.</p></section>
+</main><script>
+let token=localStorage.getItem('sm_token')||'',data={stores:[],products:[],orders:[]};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d}
+const storeId=()=>$('store').value,cur=()=>{const s=data.stores.find(x=>x.id===storeId());return s?s.currency:''};
+async function auth(kind){try{const d=await api('/api/'+kind,{name:$('name').value,email:$('email').value,password:$('pass').value,store:$('storename').value});
+ token=d.token;localStorage.setItem('sm_token',token);await boot()}catch(e){$('authmsg').textContent=e.message}}
+async function boot(){if(!token)return;try{data=await api('/api/bootstrap');$('who').textContent=data.user.name+' ('+data.user.role+')';
+ $('store').innerHTML=data.stores.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');refresh()}catch(e){}}
+async function refresh(){const s=data.stores.find(x=>x.id===storeId());if(!s)return;
+ $('storemeta').textContent=(s.sample?'🧪 بيانات تجريبية موسومة — منفصلة عن متجرك الحقيقي وقابلة للحذف. ':'')+'العملة: '+s.currency+' • حد المخزون المنخفض: '+s.lowStockThreshold;
+ const prods=data.products.filter(p=>p.storeId===s.id),ords=data.orders.filter(o=>o.storeId===s.id);
+ $('products').innerHTML='<table><tr><th>المنتج</th><th>السعر</th><th>المخزون</th><th></th></tr>'+prods.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.price}</td><td class="${p.stock<=(p.threshold??s.lowStockThreshold)?'warn':''}">${p.stock}</td><td><button class="danger" onclick="delProduct('${p.id}')">حذف</button></td></tr>`).join('')+'</table>';
+ $('oproduct').innerHTML=prods.map(p=>`<option value="${p.id}">${esc(p.name)} — ${p.price}</option>`).join('');
+ $('orders').innerHTML='<p class="muted">'+ords.length+' طلب مسجل</p><table><tr><th>التاريخ</th><th>المنتج</th><th>كمية</th><th>الإجمالي</th><th>المصدر</th></tr>'+
+  ords.slice(-15).reverse().map(o=>`<tr><td>${o.date}</td><td>${esc(o.productName)}</td><td>${o.qty}</td><td>${o.total}</td><td>${o.source}</td></tr>`).join('')+'</table>';
+ try{const d=await api('/api/analytics',{storeId:s.id}),a=d.analytics;
+  $('kpis').innerHTML=[['الإيراد',a.revenue],['الطلبات',a.ordersCount],['متوسط الطلب',a.aov],['الوحدات',a.units]]
+   .map(([k,v])=>`<div class="kpi"><b>${Number(v).toLocaleString('ar-EG')}</b>${k} ${k==='الإيراد'||k==='متوسط الطلب'?esc(cur()):''}</div>`).join('');
+  $('top').innerHTML='<h3>الأكثر مبيعًا</h3>'+(a.topProducts.length?'<table><tr><th>المنتج</th><th>الإيراد</th><th>وحدات</th><th>طلبات</th></tr>'+
+   a.topProducts.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.revenue}</td><td>${p.qty}</td><td>${p.orders}</td></tr>`).join('')+'</table>':'<p class="muted">لا طلبات بعد.</p>');
+  $('low').innerHTML=d.lowStock.length?'<p class="warn">⚠️ مخزون منخفض: '+d.lowStock.map(l=>esc(l.name)+' ('+l.stock+')').join('، ')+'</p>':'';
+  draw(a.byDay)}catch(e){}}
+function draw(days){const c=$('chart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!days.length)return;
+ const max=Math.max(...days.map(d=>d.value),1),w=c.width/Math.max(days.length,1);x.fillStyle='#38bdf8';
+ days.forEach((d,i)=>{const h=d.value/max*200;x.fillRect(i*w+4,220-h,w-8,h);x.fillStyle='#aab';x.font='11px sans-serif';x.fillText(d.date.slice(5),i*w+4,236);x.fillStyle='#38bdf8'})}
+async function addStore(){await api('/api/stores',{name:$('newstore').value});boot()}
+async function sampleStore(){const d=await api('/api/stores/sample',{});await boot();$('store').value=d.store.id;refresh()}
+async function delStore(){if(confirm('حذف المتجر الحالي وكل منتجاته وطلباته؟')){await api('/api/stores/delete',{storeId:storeId()});boot()}}
+async function addProduct(){await api('/api/products',{storeId:storeId(),name:$('pname').value,price:+$('pprice').value,stock:+$('pstock').value});boot()}
+async function delProduct(id){await api('/api/products/delete',{productId:id});boot()}
+async function addOrder(){await api('/api/orders',{storeId:storeId(),productId:$('oproduct').value,qty:+$('oqty').value,date:$('odate').value||undefined});boot()}
+async function importCSV(){let text=$('csv').value;const f=$('csvfile').files[0];if(f)text=await f.text();
+ try{const d=await api('/api/orders/import',{storeId:storeId(),text});alert('تم استيراد '+d.imported+' طلب'+(d.skipped?' (تخطي '+d.skipped+')':''));boot()}catch(e){alert(e.message)}}
+async function loadInsights(){const d=await api('/api/insights',{storeId:storeId()});
+ $('insights').innerHTML='<ul>'+d.insights.map(i=>'<li>'+esc(i.text)+'</li>').join('')+'</ul><p class="muted">'+esc(d.note)+'</p>'}
+async function loadForecast(){const d=await api('/api/forecast',{storeId:storeId()}),f=d.forecast;
+ $('insights').innerHTML=f.ok?'<p>🔮 <b>تقدير</b> — '+esc(f.method)+'</p><table><tr><th>المنتج</th><th>متوسط يومي</th><th>٧ أيام</th><th>٣٠ يوم</th><th>المخزون يكفي</th></tr>'+
+  f.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.avgDailyQty}</td><td>${p.forecast7d}</td><td>${p.forecast30d}</td><td>${p.daysOfStockLeft===null?'—':'~'+p.daysOfStockLeft+' يوم'}</td></tr>`).join('')+
+  '</table><p class="muted">'+esc(f.note)+'</p>':'<p>'+esc(f.note)+'</p>'}
+function setQ(q){$('q').value=q;ask()}
+async function ask(){try{const d=await api('/api/assistant',{storeId:storeId(),question:$('q').value});$('answer').textContent=d.result.answer}catch(e){$('answer').textContent=e.message}}
+async function saveConn(){const d=await api('/api/connectors',{storeId:storeId(),connector:$('conn').value,storeUrl:$('connurl').value,apiKey:$('connkey').value});
+ $('connkey').value='';$('connout').innerHTML='<pre>'+esc(JSON.stringify(d.connectors,null,1))+'\n'+esc(d.note)+'</pre>'}
+async function saveThreshold(){await api('/api/stores/settings',{storeId:storeId(),lowStockThreshold:+$('threshold').value});boot()}
+boot();
+</script></body></html>

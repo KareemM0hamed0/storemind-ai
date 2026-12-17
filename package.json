@@ -1,0 +1,1 @@
+{"author":"Kareem Mohamed Fawzy","description":"Arabic-first e-commerce intelligence — analytics, inventory alerts and forecasts from your own orders","license":"MIT","main":"server.js","name":"storemind-ai","scripts":{"start":"node server.js","test":"node test.js"},"version":"1.0.0"}
